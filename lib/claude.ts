@@ -180,10 +180,18 @@ export async function generatePersonality(stats: PersonalityStatsInput): Promise
       if (isValidPersonalityText(sanitized)) {
         return sanitized;
       }
-    } catch {
-      // Swallow and fall through to the retry / fallback below — a
-      // transient API error is handled the same way as a validation
-      // failure here, since both end in the same regenerate-once policy.
+      console.error(
+        `Claude personality attempt ${attempt + 1} produced an invalid line ` +
+          `(length ${sanitized.length}); falling back${attempt === 0 ? ' to retry' : ''}.`,
+      );
+    } catch (error) {
+      // Previously swallowed with no logging at all — meant a failed
+      // Claude call (bad API key, no credits, network issue, rate
+      // limit) looked identical to "everything's fine, here's your fun
+      // fact" from the outside, with zero way to tell which. Falling
+      // back is still correct — a missing personality line shouldn't
+      // fail the whole request — but silently is not.
+      console.error(`Claude personality attempt ${attempt + 1} failed:`, error);
     }
   }
 
