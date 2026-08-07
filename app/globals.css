@@ -1,0 +1,151 @@
+@import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens — GitHub Wrapped brand system.
+ *
+ * Philosophy: "Brand owns the interface. User owns the content."
+ * The magenta accent (--brand) is reserved for identity + control
+ * moments (logo, primary CTA, active nav, links, spinner, progress,
+ * focus rings, selected states). Everything that renders the user's
+ * *data* (charts, the heatmap, stat numbers) stays neutral/grayscale —
+ * see the `--chart-*` tokens, which never touch brand color.
+ *
+ * :root holds the light-theme values (the safe no-JS/pre-hydration
+ * default); `.dark` overrides them. next-themes sets the `dark` class
+ * on <html> before first paint, so there's no flash.
+ */
+:root {
+  /* Backgrounds — warm off-white, never pure white */
+  --background: #f7f7f8;
+  --surface: #ffffff;
+  --surface-2: #f3f4f6;
+  --card: #ffffff;
+  --border: #e5e7eb;
+
+  /* Typography */
+  --text-primary: #111827;
+  --text-secondary: #6b7280;
+  --text-muted: #9ca3af;
+
+  /* Analytics / data visuals — monochrome by design */
+  --chart: #374151;
+  --chart-2: #9ca3af;
+  --grid-line: #e5e7eb;
+
+  --shadow-color: 220 20% 30%;
+  --shadow-opacity: 0.06;
+}
+
+.dark {
+  /* Backgrounds — warm charcoal, never pure black */
+  --background: #121316;
+  --surface: #1a1c20;
+  --surface-2: #20242a;
+  --card: #242830;
+  --border: #323843;
+
+  /* Typography */
+  --text-primary: #f3f4f6;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+
+  /* Analytics / data visuals */
+  --chart: #d1d5db;
+  --chart-2: #9ca3af;
+  --grid-line: #2b3037;
+
+  --shadow-color: 0 0% 0%;
+  --shadow-opacity: 0.35;
+}
+
+:root {
+  /* Brand — small accents only, never a dashboard fill color */
+  --brand: #e83e8c;
+  --brand-ink: #ffffff;
+
+  /* Status */
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --info: #3b82f6;
+
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-lg: 12px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-card: var(--card);
+  --color-border: var(--border);
+
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+
+  --color-chart: var(--chart);
+  --color-chart-2: var(--chart-2);
+  --color-grid-line: var(--grid-line);
+
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-info: var(--info);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-lg);
+
+  --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-space-grotesk);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--background);
+  color: var(--text-primary);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Soft shadows only — no glassmorphism, no glow/neon */
+.shadow-soft {
+  box-shadow:
+    0 1px 2px hsl(var(--shadow-color) / calc(var(--shadow-opacity) * 0.6)),
+    0 8px 24px -8px hsl(var(--shadow-color) / var(--shadow-opacity));
+}
+
+/* Visible keyboard focus, brand-colored per the design system */
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
