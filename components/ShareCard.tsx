@@ -385,6 +385,7 @@ function LandscapeLayout({ data }: { data: ShareCardData }) {
         }}
       >
         <LevelBadge data={data} />
+        <WeekdayBar data={data} accent={accent} width={280} />
         <span style={{ fontFamily: FONT.mono, fontSize: 22, color: COLORS.text }}>
           @{data.username}
         </span>
@@ -402,7 +403,6 @@ function LandscapeLayout({ data }: { data: ShareCardData }) {
         <PersonalityQuote text={data.personality} variant="landscape" />
         <StatGrid data={data} />
         <LanguageBar data={data} accent={accent} width={360} />
-        <WeekdayBar data={data} accent={accent} width={360} />
         <HeatmapStrip data={data} accent={accent} />
       </div>
     </div>
