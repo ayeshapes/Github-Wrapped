@@ -24,6 +24,10 @@ export interface WrappedSnapshotLike {
   growth?: { contributions?: { deltaPercent?: number | null } };
   heatmap?: HeatmapDay[];
   personality?: string;
+  /** Mirrors `WrappedSnapshot['activityPattern']` — only `weekdayBreakdown` is used here, feeding the share card's weekly-rhythm bar chart. */
+  activityPattern?: {
+    weekdayBreakdown?: Array<{ day: string; totalContributions: number }>;
+  };
 }
 
 const FALLBACK_PERSONALITY =
@@ -48,6 +52,15 @@ function toLanguageBreakdown(
   return entries.length > 0 ? entries : undefined;
 }
 
+/** Drops all-zero weekday breakdowns, same "nothing to show" convention as `toLanguageBreakdown`. */
+function toWeekdayBreakdown(
+  breakdown: Array<{ day: string; totalContributions: number }> | undefined,
+): ShareCardData['weekdayBreakdown'] {
+  if (!breakdown || breakdown.length === 0) return undefined;
+  const hasActivity = breakdown.some((d) => d.totalContributions > 0);
+  return hasActivity ? breakdown : undefined;
+}
+
 export function toShareCardData(snapshot: WrappedSnapshotLike): ShareCardData {
   const score = snapshot.level?.score ?? 0;
   const tier = isDeveloperTier(snapshot.level?.tier) ? snapshot.level.tier : tierFromScore(score);
@@ -66,6 +79,7 @@ export function toShareCardData(snapshot: WrappedSnapshotLike): ShareCardData {
     totalContributions: snapshot.totalContributions,
     growthPercent: snapshot.growth?.contributions?.deltaPercent ?? undefined,
     languageBreakdown: toLanguageBreakdown(snapshot.languages?.breakdown),
+    weekdayBreakdown: toWeekdayBreakdown(snapshot.activityPattern?.weekdayBreakdown),
     personality: personality && personality.length > 0 ? personality : FALLBACK_PERSONALITY,
     heatmap: snapshot.heatmap ?? [],
   };

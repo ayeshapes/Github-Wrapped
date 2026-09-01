@@ -195,6 +195,70 @@ function LanguageBar({ data, accent, width }: { data: ShareCardData; accent: str
   );
 }
 
+/** Fixed swatches, brightest for the busiest day tapering down — same "intensity" language as the heatmap and language bar. */
+const WEEKDAY_BAR_HEIGHT = 56;
+
+/**
+ * A compact 7-bar "when you code" chart, mirroring the weekday slide
+ * from the story view. Renders nothing when there's no breakdown to
+ * show, so callers can render it unconditionally.
+ */
+function WeekdayBar({ data, accent, width }: { data: ShareCardData; accent: string; width: number }) {
+  const days = data.weekdayBreakdown;
+  if (!days || days.length === 0) return null;
+
+  const max = Math.max(...days.map((d) => d.totalContributions));
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width }}>
+      <div style={{ display: 'flex', flexDirection: 'row', gap: 6, width, height: WEEKDAY_BAR_HEIGHT }}>
+        {days.map((d) => {
+          const heightPercent = max > 0 ? Math.max((d.totalContributions / max) * 100, 6) : 6;
+          const opacity = d.totalContributions > 0 ? Math.max(d.totalContributions / max, 0.35) : 0.15;
+          return (
+            <div
+              key={d.day}
+              style={{
+                display: 'flex',
+                flex: 1,
+                height: '100%',
+                alignItems: 'flex-end',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  width: '100%',
+                  height: `${heightPercent}%`,
+                  borderRadius: 4,
+                  backgroundColor: hexToRgba(accent, opacity),
+                }}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'row', gap: 6, width }}>
+        {days.map((d) => (
+          <span
+            key={d.day}
+            style={{
+              display: 'flex',
+              flex: 1,
+              justifyContent: 'center',
+              fontFamily: FONT.mono,
+              fontSize: 10,
+              color: COLORS.textFaint,
+            }}
+          >
+            {d.day.slice(0, 3)}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function LevelBadge({ data }: { data: ShareCardData }) {
   const style = getTierStyle(data.tier);
   return (
@@ -338,6 +402,7 @@ function LandscapeLayout({ data }: { data: ShareCardData }) {
         <PersonalityQuote text={data.personality} variant="landscape" />
         <StatGrid data={data} />
         <LanguageBar data={data} accent={accent} width={360} />
+        <WeekdayBar data={data} accent={accent} width={360} />
         <HeatmapStrip data={data} accent={accent} />
       </div>
     </div>
@@ -378,6 +443,8 @@ function SquareLayout({ data }: { data: ShareCardData }) {
       <StatGrid data={data} />
 
       <LanguageBar data={data} accent={accent} width={420} />
+
+      <WeekdayBar data={data} accent={accent} width={420} />
 
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
         <HeatmapStrip data={data} accent={accent} />

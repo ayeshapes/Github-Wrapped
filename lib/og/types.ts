@@ -20,6 +20,8 @@ export interface ShareCardData {
   growthPercent?: number | null;
   /** Top languages by share of bytes, descending, already rounded to whole percents — feeds the card's language bar. Omitted (not an empty array) when there's nothing to show. */
   languageBreakdown?: Array<{ name: string; percent: number }>;
+  /** Full 7-weekday contribution distribution, Sun–Sat, mirroring the "when you code" slide's bar chart. Omitted (not an empty array) when there's nothing to show. */
+  weekdayBreakdown?: Array<{ day: string; totalContributions: number }>;
   personality: string;
   heatmap: HeatmapDay[];
   /** The wrapped year this card summarizes, e.g. 2026. Drives the heatmap strip's label — falls back to "ACTIVITY" when omitted. */
