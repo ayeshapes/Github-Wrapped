@@ -47,7 +47,7 @@ describe('formatHeatmap', () => {
     global.Date = class extends realDate {
       constructor(...args: unknown[]) {
         if (args.length === 0) {
-          super(2026, 7, 12); // August 12, 2026
+          super(Date.UTC(2026, 7, 12)); // August 12, 2026 UTC
         } else {
           // @ts-expect-error — forwarding varargs to the real Date constructor
           super(...args);
