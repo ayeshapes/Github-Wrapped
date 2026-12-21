@@ -1,22 +1,16 @@
 import Link from 'next/link';
 
-/**
- * The one place brand magenta is allowed to be loud: the wordmark
- * itself. Everywhere else in the product it's a small accent, per the
- * design system's "brand owns the interface, user owns the content."
- */
 export function Logo({ href = '/', className = '' }: { href?: string; className?: string }) {
   return (
     <Link
       href={href}
-      className={`group inline-flex items-center gap-2 font-display text-[15px] font-medium tracking-tight text-text-primary ${className}`}
-      aria-label="GitHub Wrapped — home"
+      className={`group inline-flex items-center gap-2 text-[15px] font-semibold tracking-tight text-text-primary ${className}`}
+      aria-label="GitHub Replay home"
     >
-      <span
-        aria-hidden
-        className="inline-block h-2 w-2 rounded-full bg-brand transition-transform group-hover:scale-125"
-      />
-      GitHub<span className="text-brand">Wrapped</span>
+      <svg viewBox="0 0 26 14" width="22" height="12" className="text-brand" aria-hidden="true">
+        <path d="M0 0v14l11-7zm13 0v14l11-7z" fill="currentColor" />
+      </svg>
+      GitHub Replay
     </Link>
   );
 }

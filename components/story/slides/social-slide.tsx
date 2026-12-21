@@ -1,28 +1,49 @@
 import { SlideShell } from '@/components/story/slide-shell';
 import type { WrappedSnapshot } from '@/lib/wrapped/assemble-snapshot';
+import s from '../annual-report.module.css';
 
 export function SocialSlide({ snapshot }: { snapshot: WrappedSnapshot }) {
-  const { stars, forks } = snapshot.social;
-
+  const { stars, forks, pullRequests, issues } = snapshot.social;
+  const rows: [string, number, string, number][] = [];
+  if (pullRequests)
+    rows.push(['Pull requests opened', pullRequests.opened, 'merged', pullRequests.merged]);
+  if (issues) rows.push(['Issues opened', issues.opened, 'closed', issues.closed]);
   return (
     <SlideShell eyebrow="Community">
-      <div className="flex w-full items-stretch justify-center gap-4">
-        <div className="flex flex-1 flex-col items-center rounded-[12px] border border-white/10 px-4 py-6">
-          <span className="font-display text-[36px] font-semibold text-white">
-            {stars.toLocaleString()}
-          </span>
-          <span className="mt-1 text-[13px] text-white/50">stars earned</span>
+      <h2>Your work, in public.</h2>
+      <p className={s.scope}>Account totals to date, not just {snapshot.year}.</p>
+      <dl className={s.communityTop}>
+        <div>
+          <dt>Stars earned</dt>
+          <dd>{stars.toLocaleString()}</dd>
         </div>
-        <div className="flex flex-1 flex-col items-center rounded-[12px] border border-white/10 px-4 py-6">
-          <span className="font-display text-[36px] font-semibold text-white">
-            {forks.toLocaleString()}
-          </span>
-          <span className="mt-1 text-[13px] text-white/50">forks</span>
+        <div>
+          <dt>Forks</dt>
+          <dd>{forks.toLocaleString()}</dd>
         </div>
-      </div>
-      {/* Pull-request counts aren't fetched yet (see lib/level/score.ts) —
-          say so plainly rather than pretending a stat exists. */}
-      <p className="mt-6 text-[12px] text-white/35">Pull request stats are coming soon.</p>
+      </dl>
+      <dl className={s.countRows}>
+        {rows.map(([label, opened, status, done]) => {
+          const pct = opened > 0 ? Math.min(100, Math.round((done / opened) * 100)) : 0;
+          return (
+            <div key={label} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                <dt>{label}</dt>
+                <dd>
+                  {opened.toLocaleString()}{' '}
+                  <span>
+                    {' '}
+                    / {done.toLocaleString()} {status}
+                  </span>
+                </dd>
+              </div>
+              <div className={s.miniMeter} style={{ marginTop: 0 }} aria-hidden="true">
+                <div className={s.miniMeterFill} style={{ width: `${pct}%` }} />
+              </div>
+            </div>
+          );
+        })}
+      </dl>
     </SlideShell>
   );
 }

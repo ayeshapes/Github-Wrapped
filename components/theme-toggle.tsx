@@ -1,39 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
 import { Moon, Sun } from 'lucide-react';
 
-/**
- * A theme toggle is itself an "active navigation item" per the brand
- * usage list — hence the brand-colored focus ring, but a neutral resting
- * state so it doesn't compete with the primary CTA.
- */
 export function ThemeToggle() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+  const { setTheme } = useTheme();
 
-  // Avoid a hydration mismatch: resolvedTheme is undefined until mounted.
-  useEffect(() => setMounted(true), []);
-
-  const isDark = mounted && resolvedTheme === 'dark';
+  function toggle() {
+    setTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+  }
 
   return (
     <button
       type="button"
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-border text-text-secondary transition-colors hover:text-text-primary hover:bg-surface-2"
-      aria-label={mounted ? `Switch to ${isDark ? 'light' : 'dark'} theme` : 'Toggle theme'}
+      onClick={toggle}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--line-strong)] bg-[var(--bg-2)]/70 text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+      aria-label="Switch between light and dark themes"
+      title="Switch theme"
     >
-      {mounted ? (
-        isDark ? (
-          <Sun size={16} strokeWidth={1.75} />
-        ) : (
-          <Moon size={16} strokeWidth={1.75} />
-        )
-      ) : (
-        <span className="h-4 w-4" />
-      )}
+      <Moon className="dark:hidden" size={17} strokeWidth={1.85} aria-hidden />
+      <Sun className="hidden dark:block" size={17} strokeWidth={1.85} aria-hidden />
     </button>
   );
 }

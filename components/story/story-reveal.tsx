@@ -1,174 +1,251 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
-import { X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
+import { ArrowLeft, ArrowRight, RotateCcw, X } from 'lucide-react';
 import Link from 'next/link';
 import type { WrappedSnapshot } from '@/lib/wrapped/assemble-snapshot';
-import { ProgressBar } from '@/components/story/progress-bar';
-import { LevelSlide } from '@/components/story/slides/level-slide';
-import { StreakSlide } from '@/components/story/slides/streak-slide';
-import { LanguagesSlide } from '@/components/story/slides/languages-slide';
-import { YourStackSlide } from '@/components/story/slides/your-stack-slide';
-import { LanguageEvolutionSlide } from '@/components/story/slides/language-evolution-slide';
-import { GrowthSlide } from '@/components/story/slides/growth-slide';
-import { HeatmapSlide } from '@/components/story/slides/heatmap-slide';
-import { MonthlySlide } from '@/components/story/slides/monthly-slide';
-import { WeekdaySlide } from '@/components/story/slides/weekday-slide';
-import { WeirdStatsSlide } from '@/components/story/slides/weird-stats-slide';
-import { TopRepoSlide } from '@/components/story/slides/top-repo-slide';
-import { TimelineSlide } from '@/components/story/slides/timeline-slide';
-import { AchievementsSlide } from '@/components/story/slides/achievements-slide';
-import { NewVsMaintainedSlide } from '@/components/story/slides/new-vs-maintained-slide';
-import { SocialSlide } from '@/components/story/slides/social-slide';
-import { PersonalitySlide } from '@/components/story/slides/personality-slide';
+import { ReplayCardButton } from '@/components/share/replay-card-button';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { Logo } from '@/components/ui/logo';
+import { ProgressBar } from './progress-bar';
+import { LevelSlide } from './slides/level-slide';
+import { StreakSlide } from './slides/streak-slide';
+import { LanguagesSlide } from './slides/languages-slide';
+import { YourStackSlide } from './slides/your-stack-slide';
+import { LanguageEvolutionSlide } from './slides/language-evolution-slide';
+import { GrowthSlide } from './slides/growth-slide';
+import { HeatmapSlide } from './slides/heatmap-slide';
+import { MonthlySlide } from './slides/monthly-slide';
+import { WeekdaySlide } from './slides/weekday-slide';
+import { WeirdStatsSlide } from './slides/weird-stats-slide';
+import { TopRepoSlide } from './slides/top-repo-slide';
+import { TimelineSlide } from './slides/timeline-slide';
+import { AchievementsSlide } from './slides/achievements-slide';
+import { NewVsMaintainedSlide } from './slides/new-vs-maintained-slide';
+import { SocialSlide } from './slides/social-slide';
+import { PersonalitySlide } from './slides/personality-slide';
+import s from './annual-report.module.css';
 
-const SLIDE_DURATION_MS = 6000;
-const SWIPE_THRESHOLD = 60;
+type Direction = 'initial' | 'next' | 'back';
+const folio = (n: number) => String(n).padStart(2, '0');
 
 export function StoryReveal({ snapshot }: { snapshot: WrappedSnapshot }) {
-  const slides = useMemo(
-    () =>
-      [
-        <LevelSlide key="level" snapshot={snapshot} />,
-        <StreakSlide key="streak" snapshot={snapshot} />,
-        <GrowthSlide key="growth" snapshot={snapshot} />,
-        <LanguagesSlide key="languages" snapshot={snapshot} />,
-        <YourStackSlide key="your-stack" snapshot={snapshot} />,
-        <LanguageEvolutionSlide key="language-evolution" snapshot={snapshot} />,
-        <HeatmapSlide key="heatmap" snapshot={snapshot} />,
-        <MonthlySlide key="monthly" snapshot={snapshot} />,
-        <WeekdaySlide key="weekday" snapshot={snapshot} />,
-        <WeirdStatsSlide key="weird-stats" snapshot={snapshot} />,
-        <TopRepoSlide key="top-repo" snapshot={snapshot} />,
-        // Null-guarded and left out of the deck until their data is
-        // actually populated — see the doc comments on
-        // `snapshot.timeline` / `snapshot.achievements` / `snapshot.repoAge`.
-        snapshot.timeline.length > 0 ? <TimelineSlide key="timeline" snapshot={snapshot} /> : null,
-        snapshot.achievements.length > 0 ? (
-          <AchievementsSlide key="achievements" snapshot={snapshot} />
-        ) : null,
-        snapshot.repoAge ? <NewVsMaintainedSlide key="new-vs-maintained" snapshot={snapshot} /> : null,
-        <SocialSlide key="social" snapshot={snapshot} />,
-        <PersonalitySlide key="personality" snapshot={snapshot} />,
-      ].filter((slide): slide is ReactElement => slide !== null),
-    [snapshot],
+  const chapters: [string, ComponentType<{ snapshot: WrappedSnapshot }>][] = [
+    ['Year in activity', LevelSlide],
+    ['Streak', StreakSlide],
+    ['Growth', GrowthSlide],
+    ['Languages', LanguagesSlide],
+    ['Your stack', YourStackSlide],
+    ['Language evolution', LanguageEvolutionSlide],
+    ['Contributions', HeatmapSlide],
+    ['Month by month', MonthlySlide],
+    ['Weekday rhythm', WeekdaySlide],
+    ['Odds and ends', WeirdStatsSlide],
+    ['Top repository', TopRepoSlide],
+  ];
+  if (snapshot.timeline.length) chapters.push(['Timeline', TimelineSlide]);
+  if (snapshot.achievements.length) chapters.push(['Achievements', AchievementsSlide]);
+  if (snapshot.repoAge) chapters.push(['New and maintained', NewVsMaintainedSlide]);
+  chapters.push(['Community', SocialSlide], ['Personality', PersonalitySlide]);
+
+  const count = chapters.length;
+  const [{ index, direction, previousIndex }, setCursor] = useState<{
+    index: number;
+    direction: Direction;
+    previousIndex: number | null;
+  }>({
+    index: 0,
+    direction: 'initial',
+    previousIndex: null,
+  });
+  const [title, Chapter] = chapters[index];
+  const PreviousChapter = previousIndex === null ? null : chapters[previousIndex][1];
+  const isLast = index === count - 1;
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const report = useRef<HTMLElement>(null);
+  const outgoing = useRef<HTMLDivElement>(null);
+  const primarySlot = useRef<HTMLDivElement>(null);
+  const transferPrimaryFocus = useRef(false);
+
+  const go = useCallback(
+    (delta: number) => {
+      transferPrimaryFocus.current = Boolean(
+        document.activeElement && primarySlot.current?.contains(document.activeElement),
+      );
+      const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setCursor((current) => {
+        const next = Math.max(0, Math.min(count - 1, current.index + delta));
+        return next === current.index
+          ? current
+          : {
+              index: next,
+              direction: next > current.index ? 'next' : 'back',
+              previousIndex: animate ? current.index : null,
+            };
+      });
+    },
+    [count],
   );
-
-  const [index, setIndex] = useState(0);
-  const [direction, setDirection] = useState(1);
-  const [paused, setPaused] = useState(false);
-  const isLast = index === slides.length - 1;
-  const prefersReducedMotion = useReducedMotion();
-
-  function go(next: number) {
-    if (next < 0 || next >= slides.length) return;
-    setDirection(next > index ? 1 : -1);
-    setIndex(next);
-  }
-
-  // Auto-advance, paused on the final slide (which has its own CTA) and
-  // while the person is actively pressing/dragging, and skipped entirely
-  // for prefers-reduced-motion.
   useEffect(() => {
-    if (paused || isLast || prefersReducedMotion) return;
-    const timer = setTimeout(() => go(index + 1), SLIDE_DURATION_MS);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, paused, isLast, prefersReducedMotion]);
-
+    if (
+      direction !== 'initial' &&
+      report.current &&
+      report.current.getBoundingClientRect().top < -1
+    )
+      report.current.scrollIntoView({ block: 'start', behavior: 'instant' });
+    if (transferPrimaryFocus.current && document.activeElement === document.body)
+      primarySlot.current?.querySelector('button')?.focus({ preventScroll: true });
+    transferPrimaryFocus.current = false;
+  }, [index, direction]);
   useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'ArrowRight') go(index + 1);
-      if (event.key === 'ArrowLeft') go(index - 1);
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index]);
-
-  function handleDragEnd(_: unknown, info: PanInfo) {
-    if (info.offset.x < -SWIPE_THRESHOLD) go(index + 1);
-    else if (info.offset.x > SWIPE_THRESHOLD) go(index - 1);
-    setPaused(false);
-  }
+    const node = outgoing.current;
+    if (!node) return;
+    const clear = (event: Event) => {
+      if (event.target !== node) return;
+      setCursor((current) =>
+        current.index === index && current.previousIndex === previousIndex
+          ? { ...current, previousIndex: null }
+          : current,
+      );
+    };
+    node.addEventListener('animationend', clear);
+    node.addEventListener('animationcancel', clear);
+    return () => {
+      node.removeEventListener('animationend', clear);
+      node.removeEventListener('animationcancel', clear);
+    };
+  }, [index, previousIndex]);
+  useEffect(() => {
+    const handle = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (
+        e.target instanceof Element &&
+        e.target.closest('input,select,textarea,[contenteditable="true"]')
+      )
+        return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        go(e.key === 'ArrowRight' ? 1 : -1);
+      }
+    };
+    window.addEventListener('keydown', handle);
+    return () => window.removeEventListener('keydown', handle);
+  }, [go]);
 
   return (
-    <div
-      className="dark relative flex h-dvh w-full flex-col overflow-hidden"
-      style={{ background: 'linear-gradient(180deg, #17181c 0%, #101114 100%)' }}
+    <main
+      className={s.report}
+      ref={report}
+      aria-label={`${snapshot.year} GitHub Replay for ${snapshot.username}`}
     >
-      <div className="relative z-20 px-4 pt-4 sm:px-6 sm:pt-6">
-        <ProgressBar
-          count={slides.length}
-          index={index}
-          durationMs={SLIDE_DURATION_MS}
-          paused={paused || isLast || prefersReducedMotion}
-        />
-        <div className="mt-4 flex items-center justify-between">
-          <span className="font-mono text-[12px] text-white/50">@{snapshot.username}</span>
-          <Link
-            href="/"
-            aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-white/60 hover:text-white"
-          >
-            <X size={18} strokeWidth={1.75} />
+      <header className={s.header}>
+        <Logo className="min-h-11" />
+        <div className={s.headerActions}>
+          <ThemeToggle />
+          <Link href="/" className={s.close} aria-label="Close recap">
+            <X size={17} aria-hidden />
+            <span>Close</span>
           </Link>
         </div>
+      </header>
+      <div className={s.chapters}>
+        <span className={s.user}>
+          @{snapshot.username} <span className={s.separator}>/</span> {snapshot.year}
+        </span>
+        <ProgressBar count={count} index={index} />
       </div>
-
       <div
-        className="relative flex-1 touch-pan-y"
-        onPointerDown={() => setPaused(true)}
-        onPointerUp={() => setPaused(false)}
+        className={s.viewport}
+        onTouchStart={(e) => {
+          swipe.current =
+            e.touches.length === 1 &&
+            e.target instanceof Element &&
+            !e.target.closest('a,button,input,select,textarea,[contenteditable="true"]')
+              ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
+              : null;
+        }}
+        onTouchCancel={() => {
+          swipe.current = null;
+        }}
+        onTouchEnd={(e) => {
+          const start = swipe.current;
+          swipe.current = null;
+          if (!start || !e.changedTouches[0]) return;
+          const dx = e.changedTouches[0].clientX - start.x,
+            dy = e.changedTouches[0].clientY - start.y;
+          if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.6) go(dx < 0 ? 1 : -1);
+        }}
       >
-        {/* Invisible tap zones for prev/next, sized to leave a center
-            zone free so pressing to pause doesn't also navigate. */}
-        <button
-          type="button"
-          aria-label="Previous slide"
-          className="absolute inset-y-0 left-0 z-10 w-[28%]"
-          onClick={() => go(index - 1)}
-        />
-        <button
-          type="button"
-          aria-label="Next slide"
-          className="absolute inset-y-0 right-0 z-10 w-[28%]"
-          onClick={() => go(index + 1)}
-        />
-
-        <AnimatePresence initial={false} custom={direction} mode="wait">
-          <motion.div
-            key={index}
-            custom={direction}
-            drag="x"
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.15}
-            onDragEnd={handleDragEnd}
-            initial={{ opacity: 0, x: prefersReducedMotion ? 0 : direction * 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: prefersReducedMotion ? 0 : direction * -24 }}
-            transition={{ duration: prefersReducedMotion ? 0.01 : 0.28, ease: 'easeOut' }}
-            className="absolute inset-0"
+        {PreviousChapter && (
+          <div
+            key={`exit-${previousIndex}-${index}`}
+            className={s.outgoing}
+            data-motion={direction}
+            aria-hidden="true"
+            inert
+            ref={outgoing}
           >
-            {slides[index]}
-          </motion.div>
-        </AnimatePresence>
+            <PreviousChapter snapshot={snapshot} />
+          </div>
+        )}
+        <section
+          key={index}
+          className={s.chapter}
+          data-motion={direction}
+          aria-roledescription="slide"
+          aria-label={`${index + 1} of ${count}: ${title}`}
+        >
+          <Chapter snapshot={snapshot} />
+        </section>
       </div>
-    </div>
+      <footer className={s.controls}>
+        <div className={s.folio} aria-live="polite" aria-atomic="true">
+          <strong>{folio(index + 1)}</strong>
+          <span>/ {folio(count)}</span>
+          <span className={s.chapterName} aria-hidden="true">
+            {title}
+          </span>
+          <span className="sr-only">{title}</span>
+        </div>
+        <div className={s.actions}>
+          {isLast && (
+            <button
+              type="button"
+              className={s.restart}
+              onClick={() => go(-count)}
+              aria-label="Read again"
+            >
+              <RotateCcw size={15} aria-hidden />
+              <span>Read again</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className={s.secondary}
+            aria-label="Previous slide"
+            disabled={index === 0}
+            onClick={() => go(-1)}
+          >
+            <ArrowLeft size={16} aria-hidden />
+            Back
+          </button>
+          <div className={s.primarySlot} ref={primarySlot}>
+            {!isLast ? (
+              <button
+                type="button"
+                className={s.primary}
+                aria-label="Next slide"
+                onClick={() => go(1)}
+              >
+                Next
+                <ArrowRight size={17} aria-hidden />
+              </button>
+            ) : (
+              <ReplayCardButton snapshot={snapshot} className={s.primary} />
+            )}
+          </div>
+        </div>
+      </footer>
+    </main>
   );
-}
-
-function useReducedMotion() {
-  const ref = useRef(false);
-  const [value, setValue] = useState(false);
-  useEffect(() => {
-    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
-    ref.current = mql.matches;
-    setValue(mql.matches);
-    const handler = () => setValue(mql.matches);
-    mql.addEventListener('change', handler);
-    return () => mql.removeEventListener('change', handler);
-  }, []);
-  return value;
 }

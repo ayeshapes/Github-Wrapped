@@ -1,46 +1,71 @@
-import { SlideShell, BigStat } from '@/components/story/slide-shell';
+import { SlideShell, EmptyChapterNote } from '@/components/story/slide-shell';
 import type { WrappedSnapshot } from '@/lib/wrapped/assemble-snapshot';
+import s from '../annual-report.module.css';
 
 export function NewVsMaintainedSlide({ snapshot }: { snapshot: WrappedSnapshot }) {
   const { repoAge } = snapshot;
 
-  // repoAge is optional until repo-languages.ts selects createdAt per repo
-  // (see the integration note in lib/github/repo-classifier.ts) — until
-  // then there's nothing to show, so the slide renders nothing and
-  // story-reveal should skip it, the same way it skips an empty
-  // AchievementsSlide.
   if (!repoAge) return null;
 
   const { newRepoCount, maintainedRepoCount } = repoAge;
 
   if (newRepoCount === 0 && maintainedRepoCount === 0) {
     return (
-      <SlideShell eyebrow="New vs. maintained">
-        <BigStat value="—" label="No repo activity this year" />
+      <SlideShell eyebrow="New and maintained">
+        <EmptyChapterNote
+          label={`${snapshot.year} repositories`}
+          title="No repository pushes recorded yet"
+          detail="New and kept-alive repository counts appear once a public repo receives pushes in this year."
+        />
       </SlideShell>
     );
   }
 
-  return (
-    <SlideShell eyebrow="New vs. maintained">
-      <p className="text-[13px] uppercase tracking-wide text-white/40">This year, you built and kept building</p>
+  const total = newRepoCount + maintainedRepoCount;
+  const newPct = total > 0 ? Math.round((newRepoCount / total) * 100) : 50;
 
-      <div className="mt-8 flex w-full items-stretch justify-center gap-4">
-        <div className="flex flex-1 flex-col items-center rounded-[12px] border border-white/10 px-4 py-6">
-          <span className="font-display text-[32px] font-semibold text-white">{newRepoCount}</span>
-          <span className="mt-1 text-[13px] text-white/50">new repo{newRepoCount === 1 ? '' : 's'}</span>
+  return (
+    <SlideShell eyebrow="New and maintained">
+      <div className={s.split}>
+        <div className={s.splitLead}>
+          <p className={s.eyebrowLabel}>Built and kept alive</p>
+          <h2>How you split your focus</h2>
+          <p className={s.leadCopy}>
+            &ldquo;Kept alive&rdquo; means created before {snapshot.year} and still pushed to
+            during it.
+          </p>
         </div>
-        <div className="flex flex-1 flex-col items-center rounded-[12px] border border-white/10 px-4 py-6">
-          <span className="font-display text-[32px] font-semibold text-white">{maintainedRepoCount}</span>
-          <span className="mt-1 text-[13px] text-white/50">
-            older repo{maintainedRepoCount === 1 ? '' : 's'} kept alive
-          </span>
+        <div style={{ width: '100%' }}>
+          <div className={`${s.metricGrid} ${s.metricGrid2}`} style={{ marginTop: 0 }}>
+            <div className={`${s.metricTile} ${s.metricTileAccent}`}>
+              <span className={s.metricValue}>{newRepoCount.toLocaleString()}</span>
+              <span className={s.metricLabel}>
+                New repo{newRepoCount === 1 ? '' : 's'}
+              </span>
+            </div>
+            <div className={s.metricTile}>
+              <span className={s.metricValue}>{maintainedRepoCount.toLocaleString()}</span>
+              <span className={s.metricLabel}>
+                Older repo{maintainedRepoCount === 1 ? '' : 's'} kept alive
+              </span>
+            </div>
+          </div>
+          <div className={s.ratioBarWrap} aria-hidden="true">
+            <div className={s.ratioBarLabels}>
+              <span>
+                New <strong>{newPct}%</strong>
+              </span>
+              <span>
+                Maintained <strong>{100 - newPct}%</strong>
+              </span>
+            </div>
+            <div className={s.ratioTrack}>
+              <div className={s.ratioPrimary} style={{ width: `${newPct}%` }} />
+              <div className={s.ratioSecondary} style={{ width: `${100 - newPct}%` }} />
+            </div>
+          </div>
         </div>
       </div>
-
-      <p className="mt-6 text-[13px] text-white/50">
-        &ldquo;Kept alive&rdquo; means created before this year but still pushed to during it — not just left sitting there.
-      </p>
     </SlideShell>
   );
 }

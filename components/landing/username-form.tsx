@@ -1,72 +1,124 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useId, useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Terminal } from 'lucide-react';
+import { ArrowRight, CircleAlert } from 'lucide-react';
 import { isValidGitHubUsername } from '@/lib/github/username';
+import styles from './username-form.module.css';
+
+const subscribeToHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+const SAMPLE_HANDLES = ['ayeshapes', 'rehmanoncloud9'] as const;
 
 export function UsernameForm() {
+  const interactive = useSyncExternalStore(subscribeToHydration, clientReady, serverReady);
   const router = useRouter();
+  const inputId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [pending, startTransition] = useTransition();
+  const errorId = inputId + '-error';
 
-  function handleSubmit(event: FormEvent) {
+  function navigateTo(username: string) {
+    setError('');
+    startTransition(() => router.push('/wrapped/' + encodeURIComponent(username)));
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     const username = value.trim().replace(/^@/, '');
 
-    if (!username) {
-      setError('Enter a GitHub username to get started.');
-      return;
-    }
     if (!isValidGitHubUsername(username)) {
-      setError('That doesn’t look like a valid GitHub username.');
+      setError(
+        !username
+          ? 'Enter a GitHub username.'
+          : username.length > 39
+            ? 'Use a username with 39 characters or fewer.'
+            : 'Use letters, numbers or single hyphens between them.',
+      );
+      inputRef.current?.focus();
       return;
     }
 
-    setError(null);
-    router.push(`/wrapped/${encodeURIComponent(username)}`);
+    navigateTo(username);
   }
 
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-md" noValidate>
-      <div
-        className={`flex items-center gap-2 rounded-[12px] border bg-surface pl-4 pr-1.5 py-1.5 shadow-soft transition-colors ${
-          error ? 'border-error' : 'border-border focus-within:border-brand'
-        }`}
-      >
-        <Terminal size={18} className="shrink-0 text-text-muted" strokeWidth={1.75} aria-hidden />
-        <input
-          type="text"
-          inputMode="text"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder="your-github-username"
-          value={value}
-          onChange={(event) => {
-            setValue(event.target.value);
-            if (error) setError(null);
-          }}
-          aria-label="GitHub username"
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? 'username-error' : undefined}
-          className="min-w-0 flex-1 bg-transparent py-2 text-[15px] font-mono text-text-primary placeholder:text-text-muted outline-none"
-        />
-        <button
-          type="submit"
-          className="flex shrink-0 items-center gap-1.5 rounded-[9px] bg-brand px-4 py-2.5 text-[14px] font-medium text-brand-ink transition-transform hover:brightness-110 active:scale-[0.98]"
-        >
-          Generate
-          <ArrowRight size={15} strokeWidth={2} aria-hidden />
+    <form
+      onSubmit={handleSubmit}
+      className={styles.form}
+      noValidate
+      aria-busy={!interactive || pending}
+    >
+      <label className={styles.label} htmlFor={inputId}>
+        GitHub username
+      </label>
+      <div className={styles.controls}>
+        <div className={styles.field} data-invalid={Boolean(error) || undefined}>
+          {!value.trimStart().startsWith('@') && (
+            <span className={styles.prefix} aria-hidden="true">
+              @
+            </span>
+          )}
+          <input
+            ref={inputRef}
+            id={inputId}
+            name="username"
+            type="text"
+            inputMode="text"
+            autoCapitalize="none"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="octocat"
+            value={value}
+            disabled={!interactive}
+            readOnly={pending}
+            required
+            onChange={(event) => {
+              setValue(event.target.value);
+              if (error) setError('');
+            }}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? errorId : undefined}
+          />
+        </div>
+        {error && (
+          <p id={errorId} role="alert" className={styles.error}>
+            <CircleAlert size={15} strokeWidth={1.85} aria-hidden="true" />
+            <span>{error}</span>
+          </p>
+        )}
+        <button type="submit" disabled={!interactive || pending} className={styles.submit}>
+          <span>{pending ? 'Opening recap…' : 'Generate recap'}</span>
+          <ArrowRight size={18} strokeWidth={1.85} aria-hidden="true" />
         </button>
       </div>
-      <p
-        id="username-error"
-        role={error ? 'alert' : undefined}
-        className={`mt-2.5 min-h-[1.25em] px-1 text-[13px] ${error ? 'text-error' : 'text-transparent'}`}
-      >
-        {error ?? '—'}
-      </p>
+      <div className={styles.samples} aria-label="Try a sample profile">
+        <span className={styles.samplesLabel}>Try:</span>
+        {SAMPLE_HANDLES.map((handle, index) => (
+          <span key={handle} className={styles.sampleItem}>
+            {index > 0 && <span aria-hidden="true">·</span>}
+            <button
+              type="button"
+              disabled={!interactive || pending}
+              className={styles.sampleBtn}
+              onClick={() => {
+                setValue(handle);
+                navigateTo(handle);
+              }}
+            >
+              @{handle}
+            </button>
+          </span>
+        ))}
+      </div>
+      <noscript>
+        <p className={styles.error}>Enable JavaScript to generate your recap.</p>
+      </noscript>
     </form>
   );
 }

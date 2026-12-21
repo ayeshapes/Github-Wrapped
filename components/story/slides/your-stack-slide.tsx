@@ -1,46 +1,58 @@
-import { SlideShell, BigStat } from '@/components/story/slide-shell';
+import { SlideShell, EmptyChapterNote } from '@/components/story/slide-shell';
 import type { WrappedSnapshot } from '@/lib/wrapped/assemble-snapshot';
-import { paletteColor } from '@/lib/charts/palette';
+import s from '../annual-report.module.css';
 
-/** Cap each list so the slide stays readable — a 30-language polyglot doesn't need every entry, just the ones that define "your stack". */
 const MAX_LANGUAGE_ROWS = 5;
 const MAX_FRAMEWORK_ROWS = 5;
 
 interface RankedRow {
   label: string;
-  /** Raw value this row is ranked/scaled by (percent for languages, repo count for frameworks). */
   value: number;
-  /** Pre-formatted string shown next to the bar. */
   displayValue: string;
 }
 
-function RankedBars({ title, rows }: { title: string; rows: RankedRow[] }) {
-  if (rows.length === 0) return null;
-  // Scale bars to this list's own max, not a shared one — languages (percent
-  // of bytes) and frameworks (repo count) are different units, so a shared
-  // scale would make one list's bars meaningless.
-  const max = Math.max(...rows.map((row) => row.value));
-
+function RankedBars({
+  title,
+  rows,
+  scaleMax,
+  emptyMessage,
+}: {
+  title: string;
+  rows: RankedRow[];
+  scaleMax: number;
+  emptyMessage: string;
+}) {
   return (
-    <div className="w-full">
-      <p className="text-[13px] uppercase tracking-wide text-white/40">{title}</p>
-      <div className="mt-3 flex flex-col gap-2.5">
-        {rows.map((row, i) => (
-          <div key={row.label} className="flex items-center gap-3">
-            <span className="w-[104px] shrink-0 truncate text-[13px] text-white/70">{row.label}</span>
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full rounded-full"
-                style={{
-                  width: `${max > 0 ? (row.value / max) * 100 : 0}%`,
-                  background: paletteColor(i),
-                }}
-              />
+    <div className={s.stackCard}>
+      <p className={s.stackCardTitle}>{title}</p>
+      {rows.length === 0 ? (
+        <p className={s.leadCopy}>{emptyMessage}</p>
+      ) : (
+        <div className={s.rankList}>
+          {rows.map((row, i) => (
+            <div key={row.label} className={s.rankRow}>
+              <span className={s.rankName}>
+                <span
+                  className={s.rankDot}
+                  style={{ background: i === 0 ? 'var(--accent)' : 'var(--quiet)' }}
+                  aria-hidden
+                />
+                {row.label}
+              </span>
+              <div className={s.rankTrack}>
+                <div
+                  className={s.rankFill}
+                  style={{
+                    width: `${scaleMax > 0 ? Math.max((row.value / scaleMax) * 100, 1.5) : 0}%`,
+                    background: i === 0 ? 'var(--accent)' : 'var(--quiet)',
+                  }}
+                />
+              </div>
+              <span className={s.rankVal}>{row.displayValue}</span>
             </div>
-            <span className="w-14 shrink-0 text-right text-[12px] text-white/50">{row.displayValue}</span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -54,7 +66,7 @@ export function YourStackSlide({ snapshot }: { snapshot: WrappedSnapshot }) {
     .map(([name, percent]) => ({
       label: name,
       value: percent,
-      displayValue: `${percent}%`,
+      displayValue: `${Number(percent).toFixed(1)}%`,
     }));
 
   const frameworkRows: RankedRow[] = Object.entries(frameworkCounts)
@@ -69,20 +81,36 @@ export function YourStackSlide({ snapshot }: { snapshot: WrappedSnapshot }) {
   if (languageRows.length === 0 && frameworkRows.length === 0) {
     return (
       <SlideShell eyebrow="Your stack">
-        <BigStat value="—" label="Not enough data yet" />
+        <EmptyChapterNote
+          label="Not enough data"
+          title="No languages or frameworks detected"
+          detail="Public package manifests and repository language stats will appear here when available."
+        />
       </SlideShell>
     );
   }
 
+  const maxFrameworks = frameworkRows.length
+    ? Math.max(...frameworkRows.map((row) => row.value))
+    : 1;
+
   return (
     <SlideShell eyebrow="Your stack">
-      <h2 className="text-balance font-display text-[26px] font-semibold text-white sm:text-[30px]">
-        What you build with
-      </h2>
-
-      <div className="mt-8 flex w-full flex-col gap-8">
-        <RankedBars title="Languages, by share of code" rows={languageRows} />
-        <RankedBars title="Frameworks, by repos used in" rows={frameworkRows} />
+      <h2>What you build with</h2>
+      <div className={`${s.split} ${s.splitTop}`} style={{ marginTop: 24 }}>
+        {/* Languages always use the true 0–100% scale so they match the Languages slide exactly. */}
+        <RankedBars
+          title="Languages (share of code)"
+          rows={languageRows}
+          scaleMax={100}
+          emptyMessage="No public language data returned."
+        />
+        <RankedBars
+          title="Frameworks (repos detected in)"
+          rows={frameworkRows}
+          scaleMax={maxFrameworks}
+          emptyMessage="No framework manifests (like package.json) detected in public repos."
+        />
       </div>
     </SlideShell>
   );

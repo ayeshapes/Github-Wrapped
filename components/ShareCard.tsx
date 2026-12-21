@@ -31,13 +31,14 @@ const FONT = {
 };
 
 const COLORS = {
-  bgFrom: '#100D18',
-  bgTo: '#050609',
-  text: '#F5F3FF',
-  textMuted: '#9CA3C7',
-  textFaint: '#5B5E78',
-  chipBg: 'rgba(255, 255, 255, 0.06)',
-  chipBorder: 'rgba(255, 255, 255, 0.10)',
+  bgFrom: '#130F15',
+  bgTo: '#1D161E',
+  text: '#F8F1F5',
+  textMuted: '#C4B5C2',
+  textFaint: '#9E8D9B',
+  brand: '#E83E8C',
+  chipBg: 'rgba(248, 241, 245, 0.05)',
+  chipBorder: '#493A47',
 };
 
 interface StatChipProps {
@@ -461,6 +462,7 @@ export function ShareCard({ data, variant }: ShareCardProps) {
         width: '100%',
         height: '100%',
         backgroundImage: `linear-gradient(160deg, ${COLORS.bgFrom} 0%, ${COLORS.bgTo} 100%)`,
+        borderTop: `6px solid ${COLORS.brand}`,
         position: 'relative',
       }}
     >

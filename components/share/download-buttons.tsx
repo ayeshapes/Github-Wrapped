@@ -6,19 +6,19 @@ export function DownloadButtons({ username, year }: { username: string; year: nu
   const base = `/api/card/${encodeURIComponent(username)}?year=${year}`;
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <a
         href={`${base}&variant=landscape`}
-        download={`${username}-github-wrapped-${year}.png`}
-        className="flex items-center gap-2 rounded-[10px] bg-brand px-4 py-2.5 text-[14px] font-medium text-brand-ink transition-transform hover:brightness-110 active:scale-[0.98]"
+        download={`${username}-github-replay-${year}.png`}
+        className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[var(--accent)] px-4 text-[14px] font-semibold text-[var(--accent-ink)] transition hover:brightness-110 active:translate-y-px"
       >
         <Download size={15} strokeWidth={2} aria-hidden />
         Landscape (1200×630)
       </a>
       <a
         href={`${base}&variant=square`}
-        download={`${username}-github-wrapped-${year}-square.png`}
-        className="flex items-center gap-2 rounded-[10px] border border-border px-4 py-2.5 text-[14px] font-medium text-text-secondary transition-colors hover:text-text-primary hover:bg-surface-2"
+        download={`${username}-github-replay-${year}-square.png`}
+        className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[var(--line-strong)] px-4 text-[14px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
       >
         <Download size={15} strokeWidth={2} aria-hidden />
         Square (1080×1080)
