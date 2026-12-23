@@ -5,10 +5,20 @@ import { Redis } from '@upstash/redis';
  * serverless/edge as well as node). Everything the app caches goes through
  * here so the key convention and default TTL live in exactly one place.
  */
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL!,
-  token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-});
+let redis: Redis | undefined;
+
+// Build only when configured, after startup tools have loaded .env files.
+// With no shared cache, snapshot generation still works but sharing does not.
+function getRedis(): Redis | undefined {
+  if (redis) return redis;
+
+  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!url || !token) return undefined;
+
+  redis = new Redis({ url, token });
+  return redis;
+}
 
 /** Default TTL for a generated wrapped snapshot: 24 hours, in seconds. */
 export const WRAPPED_TTL_SECONDS = 60 * 60 * 24;
@@ -29,7 +39,7 @@ export function wrappedKey(username: string, year: number): string {
  */
 export async function get<T>(key: string): Promise<T | null> {
   try {
-    const value = await redis.get<T>(key);
+    const value = await getRedis()?.get<T>(key);
     return value ?? null;
   } catch (error) {
     console.error('Redis get failed — treating as a cache miss:', error);
@@ -53,19 +63,22 @@ export async function set<T>(
   ttlSeconds: number | null = WRAPPED_TTL_SECONDS,
 ): Promise<void> {
   try {
+    const client = getRedis();
+    if (!client) return;
+
     if (ttlSeconds === null) {
-      await redis.set(key, value);
+      await client.set(key, value);
     } else {
-      await redis.set(key, value, { ex: ttlSeconds });
+      await client.set(key, value, { ex: ttlSeconds });
     }
   } catch (error) {
     console.error('Redis set failed — response will not be cached:', error);
   }
 }
 
-/** Deletes a key. No-op (not an error) if the key doesn't exist. */
+/** Deletes a key when the shared cache is configured. */
 export async function del(key: string): Promise<void> {
-  await redis.del(key);
+  await getRedis()?.del(key);
 }
 
 /**
@@ -76,12 +89,16 @@ export async function del(key: string): Promise<void> {
  * in Redis, which a plain get-then-set from multiple serverless
  * instances would not be.
  *
- * Returns the counter's new value after incrementing.
+ * Returns the counter's new value after incrementing. Throws if there is
+ * no shared cache so callers can fall back to the process-local limiter.
  */
 export async function incrementWithExpiry(key: string, ttlSeconds: number): Promise<number> {
-  const count = await redis.incr(key);
+  const client = getRedis();
+  if (!client) throw new Error('Upstash Redis is not configured.');
+
+  const count = await client.incr(key);
   if (count === 1) {
-    await redis.expire(key, ttlSeconds);
+    await client.expire(key, ttlSeconds);
   }
   return count;
 }
@@ -99,6 +116,10 @@ export async function getCachedSnapshot<T>(username: string, year: number): Prom
   return get<T>(wrappedKey(username, year));
 }
 
-export async function setCachedSnapshot<T>(username: string, year: number, snapshot: T): Promise<void> {
+export async function setCachedSnapshot<T>(
+  username: string,
+  year: number,
+  snapshot: T,
+): Promise<void> {
   await set(wrappedKey(username, year), snapshot);
 }

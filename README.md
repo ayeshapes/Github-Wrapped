@@ -1,5 +1,11 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Local configuration
+
+Copy `.env.example` to `.env.local` and set `GITHUB_SERVER_TOKEN` to a server-only fine-grained GitHub token with read-only access to public repositories. The app can start without credentials, but it needs this token to fetch live recap data. Never commit the token.
+
+Upstash Redis and the Anthropic API key are optional for recap generation. Without Redis, recaps are generated without a shared cache. Personalized share links and server-generated PNG cards still need the shared snapshot. Without the Anthropic key, the app uses the existing rule-based personality.
+
 ## Getting Started
 
 First, run the development server:

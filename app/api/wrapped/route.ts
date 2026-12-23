@@ -14,7 +14,7 @@ import { NextResponse } from 'next/server';
 import { RateLimiter } from '@/lib/rate-limit';
 import { assembleWrappedSnapshot } from '@/lib/wrapped/assemble-snapshot';
 import { getCachedSnapshot, setCachedSnapshot } from '@/lib/cache';
-import { UserNotFoundError, RateLimitExceededError, GitHubGraphQLError } from '@/lib/github/graphql-client';
+import { UserNotFoundError, RateLimitExceededError, GitHubGraphQLError, GitHubAuthenticationError } from '@/lib/github/graphql-client';
 
 // Module scope, NOT inside the handler — see lib/rate-limit.ts's doc
 // comment on why a per-request instance would never actually limit
@@ -130,11 +130,13 @@ export async function POST(request: Request) {
       // per-client limiter above, which is this app's own compute budget.
       return jsonError('GitHub API budget exhausted for this hour — try again later.', 503);
     }
+    if (error instanceof GitHubAuthenticationError) {
+      console.error('GitHub GraphQL credentials:', error.message);
+      return jsonError('GitHub Wrapped is not configured to fetch new profiles right now.', 503);
+    }
+
     if (error instanceof GitHubGraphQLError) {
-      // Logged even though the client only sees a generic message —
-      // otherwise failures like a missing/invalid GITHUB_SERVER_TOKEN
-      // (GitHub returns 401/403, not a normal GraphQL error body) are
-      // completely invisible server-side.
+      // Preserve upstream query/service diagnostics on the server only.
       console.error('GitHub GraphQL request failed:', error.status, error.message, error.errors);
       return jsonError('GitHub returned an unexpected error. Please try again.', 502);
     }

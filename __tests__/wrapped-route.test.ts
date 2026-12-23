@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/wrapped/route';
 import { assembleWrappedSnapshot, type WrappedSnapshot } from '@/lib/wrapped/assemble-snapshot';
 import { getCachedSnapshot, setCachedSnapshot } from '@/lib/cache';
-import { UserNotFoundError, RateLimitExceededError, GitHubGraphQLError } from '@/lib/github/graphql-client';
+import { UserNotFoundError, RateLimitExceededError, GitHubGraphQLError, GitHubAuthenticationError } from '@/lib/github/graphql-client';
 
 vi.mock('@/lib/wrapped/assemble-snapshot', () => ({
   assembleWrappedSnapshot: vi.fn(),
@@ -103,6 +103,14 @@ describe('POST /api/wrapped', () => {
     mockedAssemble.mockRejectedValue(new RateLimitExceededError(60_000));
     const res = await POST(makeRequest({ username: 'octocat', year: 2026 }));
     expect(res.status).toBe(503);
+  });
+
+  it.each(['missing', 'rejected'] as const)('reports %s GitHub credentials without exposing configuration details', async (reason) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockedAssemble.mockRejectedValue(new GitHubAuthenticationError(reason));
+    const res = await POST(makeRequest({ username: 'octocat', year: 2026 }));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: 'GitHub Wrapped is not configured to fetch new profiles right now.' });
   });
 
   it('maps GitHubGraphQLError to 502', async () => {

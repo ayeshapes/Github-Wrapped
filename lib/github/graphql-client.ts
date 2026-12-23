@@ -14,9 +14,8 @@
  * REST callers — so we behave like an unauthenticated client even though
  * one header is required to get through the door.
  *
- * If GITHUB_SERVER_TOKEN is not set, requests are sent with no
- * Authorization header at all and will fail with 401 — that's expected
- * and surfaced clearly rather than silently retried.
+ * A missing server token is a configuration error. Do not send a
+ * request that GitHub cannot authenticate or spend local rate budget.
  */
 
 import { cache } from '@/lib/cache';
@@ -36,6 +35,14 @@ export class GitHubGraphQLError extends Error {
   ) {
     super(message);
     this.name = 'GitHubGraphQLError';
+  }
+}
+
+export class GitHubAuthenticationError extends GitHubGraphQLError {
+  constructor(public readonly reason: 'missing' | 'rejected') {
+    super(reason === 'missing' ? 'GITHUB_SERVER_TOKEN is not configured.' : 'GitHub rejected GITHUB_SERVER_TOKEN.',
+      reason === 'rejected' ? 401 : undefined);
+    this.name = 'GitHubAuthenticationError';
   }
 }
 
@@ -152,19 +159,22 @@ export async function githubGraphQL<T = unknown>(
   query: string,
   variables?: Record<string, unknown>,
 ): Promise<T> {
-  await assertWithinRateLimit();
+  const token = process.env.GITHUB_SERVER_TOKEN?.trim();
+  if (!token) throw new GitHubAuthenticationError('missing');
 
-  const token = process.env.GITHUB_SERVER_TOKEN;
+  await assertWithinRateLimit();
 
   const response = await fetch(GITHUB_GRAPHQL_ENDPOINT, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/vnd.github+json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({ query, variables }),
   });
+
+  if (response.status === 401) throw new GitHubAuthenticationError('rejected');
 
   if (!response.ok) {
     throw new GitHubGraphQLError(

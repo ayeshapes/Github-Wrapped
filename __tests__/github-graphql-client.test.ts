@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   githubGraphQL,
   getRemainingBudget,
   RateLimitExceededError,
   GitHubGraphQLError,
+  GitHubAuthenticationError,
   __resetRateLimitForTests,
 } from '@/lib/github/graphql-client';
 
@@ -27,10 +28,15 @@ vi.mock('@/lib/cache', () => ({
 
 const originalFetch = global.fetch;
 
+beforeEach(() => {
+  vi.stubEnv('GITHUB_SERVER_TOKEN', 'test-server-token');
+});
+
 afterEach(() => {
   __resetRateLimitForTests();
   global.fetch = originalFetch;
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 function mockFetchOnce(body: unknown, status = 200) {
@@ -50,15 +56,34 @@ describe('githubGraphQL', () => {
     expect(data).toEqual({ viewer: null });
     expect(global.fetch).toHaveBeenCalledWith(
       'https://api.github.com/graphql',
-      expect.objectContaining({ method: 'POST' }),
+      expect.objectContaining({ method: 'POST', headers: expect.objectContaining({ Authorization: 'Bearer test-server-token' }) }),
     );
   });
 
   it('throws GitHubGraphQLError on a non-2xx response', async () => {
-    mockFetchOnce({}, 401);
+    mockFetchOnce({}, 502);
 
     await expect(githubGraphQL('query { viewer { login } }')).rejects.toBeInstanceOf(
       GitHubGraphQLError,
+    );
+  });
+
+  it('fails without making a request or spending budget when the token is missing', async () => {
+    vi.stubEnv('GITHUB_SERVER_TOKEN', '  ');
+    mockFetchOnce({});
+    const remaining = getRemainingBudget();
+
+    await expect(githubGraphQL('query { viewer { login } }')).rejects.toMatchObject({
+      name: 'GitHubAuthenticationError', reason: 'missing',
+    });
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(getRemainingBudget()).toBe(remaining);
+  });
+
+  it('classifies GitHub rejecting the server token separately', async () => {
+    mockFetchOnce({}, 401);
+    await expect(githubGraphQL('query { viewer { login } }')).rejects.toBeInstanceOf(
+      GitHubAuthenticationError,
     );
   });
 
