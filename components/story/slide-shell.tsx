@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import s from './annual-report.module.css';
 
 export function SlideShell({
   eyebrow,
@@ -10,23 +11,40 @@ export function SlideShell({
   footer?: ReactNode;
 }) {
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center px-8 text-center select-none">
-      <span className="mb-6 font-mono text-[12px] uppercase tracking-[0.16em] text-white/50">
+    <article className={s.sheet}>
+      <h1 className={s.sectionName}>
+        <span className={s.sectionDot} aria-hidden="true" />
         {eyebrow}
-      </span>
-      <div className="flex w-full max-w-sm flex-col items-center">{children}</div>
-      {footer && <div className="mt-8 w-full max-w-sm">{footer}</div>}
-    </div>
+      </h1>
+      <div className={s.body}>{children}</div>
+      {footer && <div className={s.endnote}>{footer}</div>}
+    </article>
   );
 }
 
 export function BigStat({ value, label }: { value: ReactNode; label: string }) {
   return (
-    <div className="flex flex-col items-center">
-      <span className="font-display text-[64px] font-semibold leading-none tracking-tight text-white sm:text-[80px]">
-        {value}
-      </span>
-      <span className="mt-3 text-[14px] text-white/60">{label}</span>
+    <div className={s.statBlock}>
+      <span className={s.bigStat}>{value}</span>
+      <span className={s.caption}>{label}</span>
+    </div>
+  );
+}
+
+export function EmptyChapterNote({
+  label,
+  title,
+  detail,
+}: {
+  label?: string;
+  title: string;
+  detail?: string;
+}) {
+  return (
+    <div className={s.emptyCard}>
+      {label && <span className={s.emptyEyebrow}>{label}</span>}
+      <h2 className={s.emptyTitle}>{title}</h2>
+      {detail && <p className={s.emptyDetail}>{detail}</p>}
     </div>
   );
 }

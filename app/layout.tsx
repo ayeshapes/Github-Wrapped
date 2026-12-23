@@ -1,38 +1,43 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono, Space_Grotesk } from 'next/font/google';
+import localFont from 'next/font/local';
 import { ThemeProvider } from '@/components/theme-provider';
 import './globals.css';
 
-const geistSans = Geist({
+// Latin subsets of the existing typefaces are bundled so a build never needs
+// Google's font service. The OFL notices live alongside the font files.
+const geistSans = localFont({
+  src: './fonts/geist.woff2',
   variable: '--font-geist-sans',
-  subsets: ['latin'],
+  weight: '100 900',
+  display: 'swap',
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: './fonts/geist-mono.woff2',
   variable: '--font-geist-mono',
-  subsets: ['latin'],
+  weight: '100 900',
+  display: 'swap',
 });
 
-// Display face for headlines, tier badges, and big score numbers — the
-// same face the downloadable share card uses (components/ShareCard.tsx),
-// so the in-app story and the image someone posts feel like one product.
-const spaceGrotesk = Space_Grotesk({
+const spaceGrotesk = localFont({
+  src: './fonts/space-grotesk.woff2',
   variable: '--font-space-grotesk',
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
+  weight: '300 700',
+  display: 'swap',
+  preload: false,
 });
 
 export const metadata: Metadata = {
-  title: 'GitHub Wrapped',
+  title: 'GitHub Replay',
   description:
-    "Your year on GitHub, wrapped: developer level, streaks, favorite languages, your commit heatmap, and an AI-written personality — turned into a shareable card.",
+    "Replay your year on GitHub. See your contributions, streaks, languages, and standout projects from public activity.",
   metadataBase: new URL('https://github-wrapped.example.com'),
 };
 
 export const viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7f7f8' },
-    { media: '(prefers-color-scheme: dark)', color: '#121316' },
+    { media: '(prefers-color-scheme: light)', color: '#f7eff3' },
+    { media: '(prefers-color-scheme: dark)', color: '#130f15' },
   ],
 };
 

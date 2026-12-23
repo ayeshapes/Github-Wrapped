@@ -1,78 +1,85 @@
 @import 'tailwindcss';
 @custom-variant dark (&:where(.dark, .dark *));
 
-/*
- * Design tokens — GitHub Wrapped brand system.
- *
- * Philosophy: "Brand owns the interface. User owns the content."
- * The magenta accent (--brand) is reserved for identity + control
- * moments (logo, primary CTA, active nav, links, spinner, progress,
- * focus rings, selected states). Everything that renders the user's
- * *data* (charts, the heatmap, stat numbers) stays neutral/grayscale —
- * see the `--chart-*` tokens, which never touch brand color.
- *
- * :root holds the light-theme values (the safe no-JS/pre-hydration
- * default); `.dark` overrides them. next-themes sets the `dark` class
- * on <html> before first paint, so there's no flash.
- */
+/* GitHub Replay. Semantic tokens keep artwork, forms and stories in the same system. */
 :root {
-  /* Backgrounds — warm off-white, never pure white */
-  --background: #f7f7f8;
-  --surface: #ffffff;
-  --surface-2: #f3f4f6;
-  --card: #ffffff;
-  --border: #e5e7eb;
+  --bg: #f7eff3;
+  --chart: #634757;
+  --chart-2: #806777;
+  --grid-line: #e2d5de;
+  --shadow-color: 160 12% 16%;
+  --shadow-opacity: 0.08;
+  --success: #2c6a3f;
+  --warning: #965400;
+  --info: #236479;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --bg-2: #fdf8fb;
+  --ink: #231822;
+  --ink-2: #5f4b5a;
+  --accent: #a0195a;
+  --accent-ink: #fff8fc;
+  --accent-soft: color-mix(in srgb, var(--accent) 11%, transparent);
+  --line: #d4c0cd;
+  --line-strong: #9f8698;
 
-  /* Typography */
-  --text-primary: #111827;
-  --text-secondary: #6b7280;
-  --text-muted: #9ca3af;
+  --wrap-paper: var(--bg);
+  --wrap-ink: var(--ink);
+  --wrap-quiet: var(--ink-2);
+  --wrap-rule: var(--line);
+  --wrap-accent: var(--accent);
+  --wrap-on-accent: var(--accent-ink);
+  --wrap-display: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --f-display: var(--wrap-display);
+  --replay-frame: 82rem;
+  --replay-gutter: clamp(1rem, 5vw, 4.5rem);
+  --replay-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --bg-dark: #130f15;
+  --replay-stage: var(--bg-dark);
+  --replay-stage-raised: #1d161e;
+  --replay-stage-ink: #f8f1f5;
+  --replay-stage-quiet: #c1b2bf;
+  --replay-stage-line: #443641;
+  --replay-signal: #e83e8c;
+  --replay-signal-ink: #1e1019;
+  --replay-proof: #f7eff3;
+  --replay-proof-ink: #231822;
 
-  /* Analytics / data visuals — monochrome by design */
-  --chart: #374151;
-  --chart-2: #9ca3af;
-  --grid-line: #e5e7eb;
-
-  --shadow-color: 220 20% 30%;
-  --shadow-opacity: 0.06;
+  --background: var(--wrap-paper);
+  --surface: var(--bg-2);
+  --surface-2: #eee2e9;
+  --card: var(--surface);
+  --border: var(--wrap-rule);
+  --text-primary: var(--wrap-ink);
+  --text-secondary: var(--wrap-quiet);
+  --text-muted: #755e6e;
+  --brand: var(--wrap-accent);
+  --brand-ink: var(--wrap-on-accent);
+  --error: #9b293b;
 }
-
 .dark {
-  /* Backgrounds — warm charcoal, never pure black */
-  --background: #121316;
-  --surface: #1a1c20;
-  --surface-2: #20242a;
-  --card: #242830;
-  --border: #323843;
-
-  /* Typography */
-  --text-primary: #f3f4f6;
-  --text-secondary: #9ca3af;
-  --text-muted: #6b7280;
-
-  /* Analytics / data visuals */
-  --chart: #d1d5db;
-  --chart-2: #9ca3af;
-  --grid-line: #2b3037;
-
-  --shadow-color: 0 0% 0%;
+  --bg: var(--bg-dark);
+  --chart: #eadfe6;
+  --chart-2: #b9a7b4;
+  --grid-line: #443641;
+  --shadow-color: 155 18% 4%;
   --shadow-opacity: 0.35;
-}
+  --success: #a9d879;
+  --warning: #ffc471;
+  --info: #91d3e3;
+  --bg-2: #1d161e;
+  --ink: #f8f1f5;
+  --ink-2: #c4b5c2;
+  --accent: #e83e8c;
+  --accent-ink: #1e1019;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --line: #493a47;
+  --line-strong: #7b6678;
 
-:root {
-  /* Brand — small accents only, never a dashboard fill color */
-  --brand: #e83e8c;
-  --brand-ink: #ffffff;
-
-  /* Status */
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --error: #ef4444;
-  --info: #3b82f6;
-
-  --radius-sm: 8px;
-  --radius: 10px;
-  --radius-lg: 12px;
+  --surface-2: #281e29;
+  --text-muted: #b09daa;
+  --error: #ffa0ac;
 }
 
 @theme inline {

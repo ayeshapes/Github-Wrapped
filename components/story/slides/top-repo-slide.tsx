@@ -1,44 +1,66 @@
-import { SlideShell, BigStat } from '@/components/story/slide-shell';
+import { SlideShell, EmptyChapterNote } from '@/components/story/slide-shell';
 import type { WrappedSnapshot } from '@/lib/wrapped/assemble-snapshot';
+import s from '../annual-report.module.css';
 
 export function TopRepoSlide({ snapshot }: { snapshot: WrappedSnapshot }) {
   const { topRepo } = snapshot;
 
   if (!topRepo) {
     return (
-      <SlideShell eyebrow="Top repo">
-        <BigStat value="—" label="No public repos yet" />
+      <SlideShell eyebrow="Top repository">
+        <EmptyChapterNote
+          label="Standout project"
+          title="No public repositories yet"
+          detail="Your most-starred public project will be featured here."
+        />
       </SlideShell>
     );
   }
 
-  return (
-    <SlideShell eyebrow="Top repo">
-      <p className="text-[13px] uppercase tracking-wide text-white/40">Your most-starred project</p>
-      <h2 className="mt-2 text-balance font-display text-[26px] font-semibold text-white sm:text-[30px]">
-        {topRepo.name}
-      </h2>
+  const total = topRepo.stars + topRepo.forks;
+  const starPct = total > 0 ? Math.max(4, Math.min(96, (topRepo.stars / total) * 100)) : 50;
 
-      <div className="mt-8 flex w-full items-stretch justify-center gap-4">
-        <div className="flex flex-1 flex-col items-center rounded-[12px] border border-white/10 px-4 py-6">
-          <span className="font-display text-[32px] font-semibold text-white">
-            {topRepo.stars.toLocaleString()}
-          </span>
-          <span className="mt-1 text-[13px] text-white/50">stars</span>
+  return (
+    <SlideShell eyebrow="Top repository">
+      <div className={s.split}>
+        <div className={s.splitLead}>
+          <p className={s.eyebrowLabel}>Most-starred public project</p>
+          <h2>{topRepo.name}</h2>
+          {topRepo.primaryLanguage && (
+            <p className={s.leadCopy}>
+              Written mostly in <strong>{topRepo.primaryLanguage}</strong>.
+            </p>
+          )}
         </div>
-        <div className="flex flex-1 flex-col items-center rounded-[12px] border border-white/10 px-4 py-6">
-          <span className="font-display text-[32px] font-semibold text-white">
-            {topRepo.forks.toLocaleString()}
-          </span>
-          <span className="mt-1 text-[13px] text-white/50">forks</span>
+        <div style={{ width: '100%' }}>
+          <div className={`${s.metricGrid} ${s.metricGrid2}`} style={{ marginTop: 0 }}>
+            <div className={`${s.metricTile} ${s.metricTileAccent}`}>
+              <span className={s.metricValue}>{topRepo.stars.toLocaleString()}</span>
+              <span className={s.metricLabel}>Stars</span>
+            </div>
+            <div className={s.metricTile}>
+              <span className={s.metricValue}>{topRepo.forks.toLocaleString()}</span>
+              <span className={s.metricLabel}>Forks</span>
+            </div>
+          </div>
+          {total > 0 && (
+            <div className={s.ratioBarWrap} aria-hidden="true">
+              <div className={s.ratioBarLabels}>
+                <span>
+                  Stars <strong>{Math.round((topRepo.stars / total) * 100)}%</strong>
+                </span>
+                <span>
+                  Forks <strong>{Math.round((topRepo.forks / total) * 100)}%</strong>
+                </span>
+              </div>
+              <div className={s.ratioTrack}>
+                <div className={s.ratioPrimary} style={{ width: `${starPct}%` }} />
+                <div className={s.ratioSecondary} style={{ width: `${100 - starPct}%` }} />
+              </div>
+            </div>
+          )}
         </div>
       </div>
-
-      {topRepo.primaryLanguage && (
-        <p className="mt-6 text-[13px] text-white/50">
-          Written mostly in <span className="text-white">{topRepo.primaryLanguage}</span>.
-        </p>
-      )}
     </SlideShell>
   );
 }

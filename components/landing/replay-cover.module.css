@@ -1,0 +1,202 @@
+.page {
+  position: relative;
+  min-height: 100svh;
+  background: var(--wrap-paper, #130f15);
+  color: var(--wrap-ink, #f8f1f5);
+  font-family: var(--font-geist-sans), sans-serif;
+  overflow-x: clip;
+}
+
+/* Pure, quiet studio stage — one soft directional rose key-light, zero dot soup or fake badges. */
+.heroBand {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 52% 48% at 72% 50%, rgb(232 62 140 / 13%), transparent 74%),
+    var(--wrap-paper, #130f15);
+}
+
+:global(html:not(.dark)) .heroBand {
+  background:
+    radial-gradient(ellipse 52% 48% at 72% 50%, rgb(160 25 90 / 9%), transparent 74%),
+    var(--wrap-paper, #f7eff3);
+}
+
+.masthead,
+.frame,
+.heroFoot {
+  width: min(
+    calc(100% - 2 * var(--replay-gutter, clamp(1rem, 5vw, 4.5rem))),
+    var(--replay-frame, 82rem)
+  );
+  margin-inline: auto;
+}
+
+.masthead > header {
+  min-height: 4.5rem;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-inline: 0;
+}
+
+.frame {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  align-items: center;
+  column-gap: clamp(1rem, 3vw, 3.5rem);
+  padding-block: clamp(1.5rem, 4svh, 3rem);
+}
+
+.intro {
+  min-width: 0;
+}
+
+/* Bare typographic micro-label: no pill, no border, no glowing dot. */
+.edition {
+  margin: 0 0 clamp(0.85rem, 1.4vw, 1.25rem);
+  color: var(--wrap-quiet, #c4b5c2);
+  font:
+    550 0.72rem/1 var(--font-geist-mono),
+    monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.headline {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(3.2rem, 6.8vw, 6.35rem);
+  line-height: 0.9;
+  font-weight: 680;
+  letter-spacing: -0.082em;
+}
+
+.line {
+  display: block;
+}
+
+.line > span {
+  display: inline-block;
+}
+
+.period {
+  color: var(--wrap-accent, #e83e8c);
+}
+
+.deck {
+  max-width: 36ch;
+  margin: clamp(1rem, 1.5vw, 1.4rem) 0 0;
+  color: var(--wrap-quiet, #c4b5c2);
+  font-size: clamp(0.975rem, 1.18vw, 1.08rem);
+  line-height: 1.52;
+  letter-spacing: -0.012em;
+}
+
+.action {
+  max-width: 28.5rem;
+  margin-top: clamp(1.35rem, 2.2vw, 2rem);
+}
+
+.action > form {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Unobstructed stage for the piano-key 3D prism. */
+.stage {
+  position: relative;
+  min-width: 0;
+  width: 104%;
+  max-width: 48rem;
+  justify-self: end;
+  margin-inline-end: -2%;
+}
+
+.heroFoot {
+  padding: 0.95rem 0 1.15rem;
+  border-top: 1px solid var(--line, #493a47);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font: 500 0.72rem/1 var(--font-geist-mono), monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--wrap-quiet);
+}
+
+.scrollHint,
+.sourceLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  color: var(--wrap-quiet);
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+@media (hover: hover) {
+  .scrollHint:hover,
+  .sourceLink:hover {
+    color: var(--wrap-ink);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .line > span {
+    animation: headlineIngress 540ms var(--replay-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  }
+
+  @keyframes headlineIngress {
+    from {
+      clip-path: inset(100% -0.12em -0.2em);
+      translate: 0 0.38em;
+    }
+    to {
+      clip-path: inset(-0.13em -0.12em -0.2em);
+      translate: 0 0;
+    }
+  }
+}
+
+@media (max-width: 56rem) {
+  .masthead > header {
+    min-height: 3.75rem;
+  }
+
+  .frame {
+    flex: initial;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+    padding-block: 1.5rem 1.25rem;
+  }
+
+  .headline {
+    font-size: clamp(2.65rem, 12.6vw, 5.2rem);
+    line-height: 0.93;
+    letter-spacing: -0.072em;
+  }
+
+  .line:not(:first-child) {
+    display: inline;
+  }
+
+  .stage {
+    width: 100%;
+    max-width: 36rem;
+    justify-self: center;
+    margin-inline-end: 0;
+  }
+
+  .heroFoot {
+    margin-top: auto;
+  }
+}

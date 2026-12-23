@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 import { SlideShell } from '@/components/story/slide-shell';
 import type { WrappedSnapshot } from '@/lib/wrapped/assemble-snapshot';
+import s from '../annual-report.module.css';
 
-/** Maps each badge id from lib/facts/achievements.ts to its icon — kept here rather than in the pure achievements module, which has no React/UI dependency. */
 const BADGE_ICONS: Record<string, LucideIcon> = {
   'first-star': Star,
   'first-fork': GitFork,
@@ -29,21 +29,29 @@ export function AchievementsSlide({ snapshot }: { snapshot: WrappedSnapshot }) {
 
   return (
     <SlideShell eyebrow="Achievements">
-      <h2 className="text-balance font-display text-[26px] font-semibold text-white sm:text-[30px]">
-        {achievements.length} badge{achievements.length === 1 ? '' : 's'} earned this year
+      <h2>
+        {achievements.length} badge{achievements.length === 1 ? '' : 's'} unlocked
       </h2>
 
-      <div className="mt-8 grid w-full grid-cols-2 gap-3">
+      <div className={s.badgeGrid}>
         {achievements.map((badge) => {
           const Icon = BADGE_ICONS[badge.id] ?? Sparkles;
           return (
-            <div
-              key={badge.id}
-              className="flex flex-col items-start gap-2 rounded-[12px] border border-white/10 p-4"
-            >
-              <Icon size={20} strokeWidth={1.75} className="text-white" />
-              <span className="text-[14px] font-semibold text-white">{badge.label}</span>
-              <span className="text-[12px] leading-snug text-white/50">{badge.description}</span>
+            <div key={badge.id} className={s.badgeCard}>
+              {/* Bespoke Hexagonal Achievement Crest */}
+              <span className={s.sealWrap} aria-hidden="true">
+                <svg viewBox="0 0 44 44" className={s.sealHex}>
+                  <polygon
+                    points="22,2 40,12 40,32 22,42 4,32 4,12"
+                    fill="var(--accent-soft)"
+                    stroke="var(--accent)"
+                    strokeWidth="1.5"
+                  />
+                </svg>
+                <Icon size={17} strokeWidth={1.9} style={{ position: 'relative' }} />
+              </span>
+              <span className={s.badgeTitle}>{badge.label}</span>
+              <span className={s.badgeDesc}>{badge.description}</span>
             </div>
           );
         })}

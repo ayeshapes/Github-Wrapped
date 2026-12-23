@@ -1,0 +1,188 @@
+.form {
+  width: 100%;
+  max-width: 29rem;
+  text-align: start;
+  color: var(--wrap-ink, var(--text-primary));
+}
+.label {
+  display: block;
+  margin: 0 0 0.45rem;
+  font:
+    550 0.8125rem/1.4 var(--font-geist-sans, system-ui),
+    sans-serif;
+  color: var(--wrap-quiet, var(--text-secondary));
+}
+.controls {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) auto;
+  grid-template-areas:
+    'field submit'
+    'error error';
+  align-items: stretch;
+  gap: 0.5rem;
+}
+.field {
+  grid-area: field;
+  display: flex;
+  min-width: 0;
+  padding-inline-start: 0.875rem;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--line-strong, var(--wrap-quiet));
+  border-radius: 4px;
+  background: transparent;
+  transition: border-color 160ms var(--replay-ease);
+}
+.field:focus-within {
+  border-color: var(--wrap-accent, var(--brand));
+  outline: 2px solid var(--wrap-accent, var(--brand));
+  outline-offset: 2px;
+}
+.field[data-invalid] {
+  border-color: var(--error);
+}
+.prefix,
+.field input {
+  font-family: var(--font-geist-mono, ui-monospace), monospace;
+}
+.prefix {
+  color: var(--wrap-quiet, var(--text-secondary));
+  font-size: 0.975rem;
+}
+.field input {
+  min-width: 0;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.6rem 0.65rem 0.6rem 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-size: 0.975rem;
+}
+.field input::placeholder {
+  color: var(--wrap-quiet, var(--text-secondary));
+  opacity: 0.72;
+}
+.submit:focus-visible,
+.sampleBtn:focus-visible {
+  outline: 2px solid var(--wrap-accent, var(--brand));
+  outline-offset: 2px;
+}
+.submit {
+  grid-area: submit;
+  display: inline-flex;
+  min-height: 3rem;
+  justify-content: center;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 1.2rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--wrap-accent, var(--brand));
+  color: var(--wrap-on-accent, var(--brand-ink));
+  font:
+    620 0.9375rem/1.2 var(--font-geist-sans, system-ui),
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 160ms var(--replay-ease), transform 140ms var(--replay-ease);
+}
+@media (hover: hover) {
+  .submit:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  .submit:hover:not(:disabled) svg {
+    transform: translateX(3px);
+  }
+}
+.submit:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.95);
+}
+.submit:disabled {
+  cursor: progress;
+  opacity: 0.85;
+}
+.submit svg {
+  flex: none;
+  transition: transform 160ms var(--replay-ease);
+}
+.error {
+  grid-area: error;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0.1rem 0 0;
+  color: var(--error);
+  font:
+    500 0.84rem/1.4 var(--font-geist-sans, system-ui),
+    sans-serif;
+}
+.error svg {
+  margin-top: 0.12rem;
+  flex: none;
+}
+.samples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.65rem;
+  margin-top: 0.55rem;
+  font:
+    500 0.72rem/1.4 var(--font-geist-mono, ui-monospace),
+    monospace;
+  color: var(--wrap-quiet, var(--text-secondary));
+}
+.samplesLabel {
+  opacity: 0.72;
+}
+.sampleItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.sampleBtn {
+  border: 0;
+  background: transparent;
+  padding: 0.35rem 0.1rem;
+  min-height: 36px;
+  color: var(--wrap-quiet, var(--text-secondary));
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line, var(--wrap-rule));
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: color 140ms ease, text-decoration-color 140ms ease;
+}
+@media (hover: hover) {
+  .sampleBtn:hover:not(:disabled) {
+    color: var(--wrap-accent, var(--brand));
+    text-decoration-color: var(--wrap-accent, var(--brand));
+  }
+}
+@media (max-width: 38rem) {
+  .controls {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'field'
+      'error'
+      'submit';
+    gap: 0.45rem;
+  }
+  .submit {
+    justify-content: space-between;
+    padding-inline: 1rem;
+    min-height: 3.1rem;
+  }
+  .sampleBtn {
+    min-height: 44px;
+    padding-inline: 0.2rem;
+  }
+}
+@media (forced-colors: active) {
+  .submit,
+  .field {
+    border: 1px solid ButtonText;
+  }
+}

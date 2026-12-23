@@ -1,38 +1,67 @@
 import Link from 'next/link';
-import { AlertTriangle, Clock, SearchX, ServerCrash } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ArrowRight, RotateCw } from 'lucide-react';
+import { ReportState } from './report-state';
+import styles from './report-state.module.css';
 
 export type WrappedErrorKind = 'invalid' | 'not-found' | 'rate-limited' | 'server';
 
-const CONFIG: Record<
-  WrappedErrorKind,
-  { icon: ReactNode; title: string; defaultMessage: string; color: string }
-> = {
+const COPY: Record<WrappedErrorKind, { title: string; detail: string }> = {
   invalid: {
-    icon: <AlertTriangle size={20} strokeWidth={1.75} />,
-    title: 'That username doesn’t look right',
-    defaultMessage: 'GitHub usernames only use letters, numbers, and single hyphens.',
-    color: 'var(--error)',
+    title: 'Check the username.',
+    detail: 'Use the handle from the GitHub profile, not the display name or profile link.',
   },
   'not-found': {
-    icon: <SearchX size={20} strokeWidth={1.75} />,
-    title: 'No GitHub account found',
-    defaultMessage: 'Double check the spelling — this username doesn’t exist on GitHub.',
-    color: 'var(--text-muted)',
+    title: 'No matching profile.',
+    detail:
+      'We couldn’t find that username on GitHub. Check the spelling or try another public profile.',
   },
   'rate-limited': {
-    icon: <Clock size={20} strokeWidth={1.75} />,
-    title: 'Too many requests right now',
-    defaultMessage: 'We’re sharing a GitHub API budget across everyone using this. Try again shortly.',
-    color: 'var(--warning)',
+    title: 'Give it a moment.',
+    detail: 'There have been too many requests. Wait a little before trying again.',
   },
   server: {
-    icon: <ServerCrash size={20} strokeWidth={1.75} />,
-    title: 'Something went wrong',
-    defaultMessage: 'GitHub or our servers hiccuped generating this wrapped. Try again in a moment.',
-    color: 'var(--error)',
+    title: 'The report isn’t ready.',
+    detail: 'We couldn’t load the GitHub activity this time. Wait a moment and try again.',
   },
 };
+
+// The route's public errors carry a few useful distinctions. Never display
+// an arbitrary upstream diagnostic or request payload as user-facing copy.
+function copyFor(kind: WrappedErrorKind, message = '') {
+  const base = COPY[kind];
+  if (kind === 'not-found') {
+    const found = /^No GitHub user found for "([A-Za-z0-9-]{1,39})"\.?$/.exec(message);
+    if (found)
+      return {
+        ...base,
+        detail: `We couldn’t find @${found[1]} on GitHub. Check the spelling or try another public profile.`,
+      };
+  }
+  if (kind !== 'server') return base;
+  if (/check your connection/i.test(message)) {
+    return {
+      title: 'The connection dropped.',
+      detail: 'Check your internet connection, then try loading your replay again.',
+    };
+  }
+  if (/budget exhausted for this hour/i.test(message)) {
+    return {
+      title: 'GitHub’s hourly limit is reached.',
+      detail: 'GitHub’s hourly request limit has been reached. Please try again later.',
+    };
+  }
+  if (
+    /not configured|site owner|service (?:is )?(?:temporarily )?unavailable|recap generation (?:is )?(?:temporarily )?unavailable/i.test(
+      message,
+    )
+  ) {
+    return {
+      title: 'Recaps are unavailable.',
+      detail: 'There’s a problem with the service, not your username. Please check back later.',
+    };
+  }
+  return base;
+}
 
 export function ErrorState({
   kind,
@@ -43,40 +72,29 @@ export function ErrorState({
   message?: string;
   onRetry?: () => void;
 }) {
-  const config = CONFIG[kind];
+  const retryable = (kind === 'server' || kind === 'rate-limited') && Boolean(onRetry);
+  const { title, detail } = copyFor(kind, message);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
-      <div
-        className="flex h-12 w-12 items-center justify-center rounded-full border border-border"
-        style={{ color: config.color }}
-        aria-hidden
-      >
-        {config.icon}
+    <ReportState phase="error">
+      <div role="alert">
+        <h1 id="replay-state-title" className={styles.title}>
+          {title}
+        </h1>
+        <p className={styles.description}>{detail}</p>
       </div>
-      <h1 className="mt-5 font-display text-[20px] font-semibold text-text-primary">
-        {config.title}
-      </h1>
-      <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-text-secondary">
-        {message || config.defaultMessage}
-      </p>
-      <div className="mt-7 flex items-center gap-3">
-        {onRetry && (
-          <button
-            type="button"
-            onClick={onRetry}
-            className="rounded-[10px] bg-brand px-4 py-2.5 text-[14px] font-medium text-brand-ink transition-transform hover:brightness-110 active:scale-[0.98]"
-          >
-            Try again
+      <div className={styles.actions}>
+        {retryable ? (
+          <button type="button" onClick={onRetry} className={styles.primary}>
+            <RotateCw size={17} aria-hidden="true" /> Try again
           </button>
+        ) : (
+          <Link href="/" className={styles.primary}>
+            {kind === 'invalid' || kind === 'not-found' ? 'Change username' : 'Back to start'}
+            <ArrowRight size={17} aria-hidden="true" />
+          </Link>
         )}
-        <Link
-          href="/"
-          className="rounded-[10px] border border-border px-4 py-2.5 text-[14px] font-medium text-text-secondary transition-colors hover:text-text-primary hover:bg-surface-2"
-        >
-          Back home
-        </Link>
       </div>
-    </div>
+    </ReportState>
   );
 }

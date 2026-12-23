@@ -61,18 +61,19 @@ export function buildFallbackCard({ username }: FallbackCardOptions): ReactEleme
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'linear-gradient(180deg, #17181c 0%, #101114 100%)',
-        color: '#ffffff',
+        background: 'linear-gradient(165deg, #130F15 0%, #1D161E 100%)',
+        borderTop: '6px solid #E83E8C',
+        color: '#F8F1F5',
         fontFamily: 'sans-serif',
       }}
     >
       <div
         style={{
           display: 'flex',
-          fontSize: 28,
+          fontSize: 24,
           letterSpacing: 4,
           textTransform: 'uppercase',
-          color: 'rgba(255, 255, 255, 0.4)',
+          color: '#E83E8C',
         }}
       >
         GitHub Wrapped
@@ -96,7 +97,7 @@ export function buildFallbackCard({ username }: FallbackCardOptions): ReactEleme
           display: 'flex',
           marginTop: 20,
           fontSize: 26,
-          color: 'rgba(255, 255, 255, 0.5)',
+          color: '#C4B5C2',
         }}
       >
         hasn&apos;t been wrapped yet

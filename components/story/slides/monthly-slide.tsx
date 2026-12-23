@@ -1,59 +1,95 @@
-import { SlideShell, BigStat } from '@/components/story/slide-shell';
+import { SlideShell, EmptyChapterNote } from '@/components/story/slide-shell';
 import type { WrappedSnapshot } from '@/lib/wrapped/assemble-snapshot';
-import { getTierStyle } from '@/lib/og/tier-styles';
+import s from '../annual-report.module.css';
 
 export function MonthlySlide({ snapshot }: { snapshot: WrappedSnapshot }) {
   const { monthlyBreakdown, peakMonth, quietestMonth } = snapshot.activityPattern;
 
   if (monthlyBreakdown.length === 0) {
     return (
-      <SlideShell eyebrow="Year in activity">
-        <BigStat value="—" label="No activity recorded this year" />
+      <SlideShell eyebrow="Month by month">
+        <EmptyChapterNote
+          label={`${snapshot.year}`}
+          title="No monthly activity recorded yet"
+          detail="Monthly totals will plot here once public contributions are recorded."
+        />
       </SlideShell>
     );
   }
 
   const max = Math.max(...monthlyBreakdown.map((m) => m.totalContributions));
-  const accent = getTierStyle(snapshot.level.tier).accent;
+  const hasActivity = max > 0;
 
   return (
-    <SlideShell eyebrow="Year in activity">
-      <h2 className="text-balance font-display text-[26px] font-semibold text-white sm:text-[30px]">
-        Your year, month by month
-      </h2>
+    <SlideShell eyebrow="Month by month">
+      <h2>Your year, month by month</h2>
 
-      <div className="mt-8 flex w-full items-end gap-1.5">
-        {monthlyBreakdown.map((m) => (
-          <div key={m.month} className="flex flex-1 flex-col items-center gap-2">
-            <div className="flex h-24 w-full items-end">
+      <div className={s.barPanel}>
+        <div className={s.barGrid} style={{ paddingTop: hasActivity ? 20 : 0 }}>
+          {monthlyBreakdown.map((m) => {
+            const isPeak = hasActivity && m.totalContributions === max;
+            const heightPct =
+              hasActivity && m.totalContributions > 0
+                ? Math.max((m.totalContributions / max) * 100, 4)
+                : 0;
+            return (
               <div
-                className="w-full rounded-t"
-                style={{
-                  height: `${max > 0 ? Math.max((m.totalContributions / max) * 100, 4) : 4}%`,
-                  background: accent,
-                  opacity: m.totalContributions > 0 ? Math.max(m.totalContributions / max, 0.35) : 0.15,
-                }}
-              />
-            </div>
-            <span className="text-[10px] text-white/40">{m.label}</span>
-          </div>
-        ))}
-      </div>
+                key={m.month}
+                title={`${m.label}: ${m.totalContributions.toLocaleString()} contributions`}
+                className={s.barCol}
+              >
+                <div
+                  className={s.barTrack}
+                  role="img"
+                  aria-label={`${m.label}: ${m.totalContributions} contributions`}
+                >
+                  {isPeak && (
+                    <span className={s.barPeakValue} aria-hidden="true">
+                      {m.totalContributions.toLocaleString()}
+                    </span>
+                  )}
+                  {m.totalContributions > 0 && hasActivity ? (
+                    <div
+                      className={s.barFill}
+                      style={{
+                        height: `${heightPct}%`,
+                        background: isPeak ? 'var(--accent)' : 'var(--ink)',
+                        opacity: isPeak ? 1 : Math.max(m.totalContributions / max, 0.28),
+                      }}
+                    />
+                  ) : (
+                    <div className={s.barFillZero} aria-hidden="true" />
+                  )}
+                </div>
+                <span className={`${s.barLabel} ${isPeak ? s.barLabelPeak : ''}`}>
+                  {m.label.slice(0, 3)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
 
-      {(peakMonth || quietestMonth) && (
-        <div className="mt-6 flex w-full justify-between text-[13px] text-white/60">
-          {peakMonth && (
-            <span>
-              Busiest: <span className="text-white">{peakMonth.label}</span>
-            </span>
-          )}
-          {quietestMonth && (
-            <span>
-              Quietest: <span className="text-white">{quietestMonth.label}</span>
-            </span>
+        <div className={s.barMeta}>
+          {hasActivity ? (
+            <>
+              {peakMonth && (
+                <span>
+                  Busiest: <span className={s.barMetaPeak}>{peakMonth.label}</span> (
+                  {peakMonth.totalContributions.toLocaleString()})
+                </span>
+              )}
+              {quietestMonth && (
+                <span>
+                  Quietest: <strong>{quietestMonth.label}</strong> (
+                  {quietestMonth.totalContributions.toLocaleString()})
+                </span>
+              )}
+            </>
+          ) : (
+            <span>No public contributions recorded in any month of {snapshot.year}.</span>
           )}
         </div>
-      )}
+      </div>
     </SlideShell>
   );
 }
